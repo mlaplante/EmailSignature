@@ -1649,7 +1649,8 @@
             }
 
             if (currentPreviewMode === 'plaintext') {
-                return generatePlainTextSignature(data);
+                // The preview is set with innerHTML, so escape the raw text.
+                return escapeHtml(generatePlainTextSignature(data));
             }
 
             const signatureData = prepareSignatureData(data);
