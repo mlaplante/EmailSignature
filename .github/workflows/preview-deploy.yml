@@ -8,17 +8,23 @@ permissions:
   contents: write
   pull-requests: write
 
+# Both preview workflows push to main, so never run them at the same time.
+concurrency:
+  group: pr-preview-main
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   deploy-preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR branch
         if: github.event.action != 'closed'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Deploy preview
         if: github.event.action != 'closed'
-        uses: rossjrw/pr-preview-action@v1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           source-dir: .
           preview-branch: main
@@ -27,7 +33,7 @@ jobs:
 
       - name: Remove preview
         if: github.event.action == 'closed'
-        uses: rossjrw/pr-preview-action@v1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           source-dir: .
           preview-branch: main

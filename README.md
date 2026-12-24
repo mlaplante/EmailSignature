@@ -17,10 +17,10 @@ The Email Signature Generator is a web-based application that helps you create b
 - **Flexible Layouts**: Choose between vertical or horizontal signature layouts to suit your preferences
 - **Email Client Preview Modes**: Switch between Standard, Gmail, Outlook, and Plain Text preview modes to see how your signature will appear in different email clients
 - **Device Preview**: Toggle between desktop and mobile preview sizes to ensure your signature looks great on all devices
-- **Dark/Light Theme**: Toggle between dark and light themes for comfortable viewing
-- **Multiple Fields**: Include your name, job title, company name (optional), email address, phone number, office address, and an optional booking link
+- **Dark/Light Theme**: Follows your system setting, and remembers your choice if you switch
+- **Multiple Fields**: Include your name, job title, company name (optional), email address, phone number, office address, an optional company website (linked from your logo), and an optional booking link
 - **Legal Disclaimer Support**: Add legal disclaimer text for regulated industries (appears at the bottom of your signature in italics)
-- **Custom Logo Upload**: Upload your own logo image to personalize your signature
+- **Logos That Show Everywhere**: Link to a hosted logo, or use an initials badge that needs no image
 - **Icon Toggle**: Choose whether to show or hide phone/email icons (📧 and 📞) in your signature
 - **Font Size Control**: Adjust the font size of your signature (10px to 18px) to make it more or less prominent
 - **Field Validation**: Real-time validation for email format, phone format, and URL format with helpful error messages
@@ -31,7 +31,7 @@ The Email Signature Generator is a web-based application that helps you create b
   - **Ctrl/Cmd+Z** to undo changes
   - **Ctrl/Cmd+Shift+Z** to redo changes
 - **Undo/Redo Functionality**: Full undo/redo support for all changes (up to 50 history states)
-- **Send Test Email**: Send a test email to yourself with your signature to preview it in your email client
+- **Send Test Email**: Copies your signature and opens a draft to yourself, ready to paste into
 - **Plain Text Fallback**: View and copy a plain text version of your signature for text-only email clients
 - **Save/Load Functionality**: Automatically saves your signature data to your browser's local storage so you can return later and continue where you left off
 - **One-Click Copy**: Copy your signature to clipboard with a single click
@@ -42,15 +42,15 @@ The Email Signature Generator is a web-based application that helps you create b
   - macOS Mail
   - iOS Mail
 - **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **No Dependencies**: Standalone HTML file with no external dependencies required
-- **Privacy-Focused**: All processing happens in your browser - no data is sent to any server
+- **No Dependencies**: Plain HTML, CSS and JavaScript with no libraries or build step, and no third-party requests unless you link a logo
+- **Privacy-Focused**: All processing happens in your browser - nothing you enter is sent to a server. If you link a logo, your browser loads it from that address
 
 ## Usage
 
 ### Getting Started
 
 1. Open `index.html` in your web browser or visit the [live demo](https://mlaplante.github.io/EmailSignature/)
-2. **Select your brand colors**: Choose a color scheme from the brand selector dropdown that matches your company's brand identity
+2. **Select your brand colors**: Choose a color scheme by clicking one of the color swatches that matches your company's brand identity
 3. **Choose your signature layout**: Select between vertical or horizontal layout to suit your preferences
 4. Fill in your information in the form fields:
    - **Brand / Color Theme**: Select from 10 curated color schemes (Default Warm Terra, Professional Blue, Corporate Navy, Creative Purple, Eco Green, Energetic Orange, Modern Teal, Elegant Burgundy, Tech Cyan, Minimalist Gray)
@@ -59,8 +59,10 @@ The Email Signature Generator is a web-based application that helps you create b
    - **Company Name (Optional)**: Optional company name to display in your signature
    - **Email Address**: Your email address for contact (validated in real-time)
    - **Phone Number**: Your contact number (auto-formatted as you type)
-   - **Book Me Link (Optional)**: Optional link to your booking/scheduling page (e.g., Calendly, validated in real-time)
-   - **Custom Logo**: Upload your own logo image (or use the default branded icon)
+   - **Company Website (Optional)**: Your logo links here when set (validated in real-time)
+   - **Booking Link (Optional)**: Optional link to your booking/scheduling page (e.g., Calendly, validated in real-time)
+   - **Logo Image Link (Optional)**: Direct https link to a PNG, JPG or GIF. Without a logo, your initials are used
+   - **Upload a Logo (Optional)**: Resizes an image to an email-ready PNG for you to host (see [Logos and Email Clients](#logos-and-email-clients))
    - **Office Address (Optional)**: Your office address or location
    - **Legal Disclaimer (Optional)**: Legal disclaimer text for regulated industries
 5. Customize your signature appearance:
@@ -79,10 +81,10 @@ The Email Signature Generator is a web-based application that helps you create b
     - **Ctrl/Cmd+C**: Copy your signature to clipboard
     - **Ctrl/Cmd+Z**: Undo changes
     - **Ctrl/Cmd+Shift+Z**: Redo changes
-11. Click "Copy Signature" to copy the formatted signature to your clipboard in your selected layout
-12. Click "Send Test Email" to send a test email to yourself with your signature
+11. Click "Copy signature" to copy the formatted signature to your clipboard in your selected layout
+12. Click "Send test email" to copy your signature and open a draft to yourself, then paste it in and send
 13. Click "Export HTML" to download your signature as an HTML file
-14. Click "How to Import?" to see instructions for your email client
+14. Click "How to import" to see instructions for your email client
 15. When you return to the page, your saved signature data will be automatically loaded
 
 ### Keyboard Shortcuts
@@ -100,9 +102,9 @@ The application includes real-time field validation to ensure your signature dat
 
 - **Email Address**: Validates email format (e.g., user@domain.com)
 - **Phone Number**: Validates phone format and auto-formats as you type (e.g., (555) 123-4567)
-- **Book Me Link**: Validates URL format (must start with http:// or https://)
+- **Booking Link**: Validates URL format (must start with http:// or https://)
 
-Invalid inputs will be highlighted with a red border and a toast notification will appear with the error message.
+Invalid inputs are highlighted with a red border and an error message below the field.
 
 ### Save/Load Features
 
@@ -110,9 +112,9 @@ The application includes automatic and manual save/load functionality:
 
 - **Auto-save**: Your signature data is automatically saved to browser local storage as you type
 - **Auto-load**: When you return to the page, your saved signature data is automatically loaded
-- **Manual Save**: Click "Save Signature" to manually save your current signature data
-- **Load Saved**: Click "Load Saved" to manually load your previously saved signature data
-- **Clear Saved**: Click "Clear Saved" to remove all saved signature data from local storage
+- **Manual Save**: Click "Save now" to manually save your current signature data
+- **Load Saved**: Click "Load saved" to manually load your previously saved signature data
+- **Clear All**: Click "Clear all" to empty the form and remove the saved signature from local storage
 
 All saved data is stored locally in your browser and is never sent to any server, ensuring your privacy.
 
@@ -125,7 +127,7 @@ The application includes detailed step-by-step instructions for importing your s
 - **macOS Mail**: Desktop email client for Mac users
 - **iOS Mail**: Mobile email client for iPhone and iPad
 
-Simply click the "How to Import?" button to access platform-specific instructions. The copied signature works in all email clients, and the preview tabs help you understand how it will appear in different environments.
+Simply click the "How to import" button to access platform-specific instructions. The copied signature works in all email clients, and the preview tabs help you understand how it will appear in different environments.
 
 ## Technical Details
 
@@ -134,7 +136,31 @@ Simply click the "How to Import?" button to access platform-specific instruction
 - **HTML5**: Semantic markup
 - **CSS3**: Modern styling with CSS variables for theming
 - **Vanilla JavaScript**: No frameworks or libraries required
-- **Google Fonts**: Crimson Pro and DM Sans for typography
+- **Self-hosted fonts**: DM Sans (SIL Open Font License, see `fonts/`)
+
+### Logos and Email Clients
+
+| Logo | Gmail | Outlook (Windows) | Outlook (web, Mac, mobile) | Apple Mail | Yahoo |
+| --- | --- | --- | --- | --- | --- |
+| Image link (PNG, JPG, GIF) | Yes | Yes | Yes | Yes | Yes |
+| Initials badge (default) | Yes | Yes, square corners | Yes | Yes | Yes |
+| Uploaded file (embedded) | No | Unreliable | Yes | Yes | Yes |
+
+Support data from [Can I email](https://www.caniemail.com/). To use your own logo everywhere, host the file somewhere public, such as your website, and paste its direct link. The app has no server, so it cannot host images for you.
+
+### Project Structure
+
+- `index.html`: page markup and Content Security Policy
+- `styles.css`: styles and theme variables
+- `app.js`: application logic
+- `fonts/`: self-hosted fonts and their licenses
+
+Keep these files together when you copy or host the app; `index.html` does not work on its own.
+
+### Security
+
+- A strict Content Security Policy blocks inline scripts and third-party requests other than https images (for linked logos), so keep JavaScript in `app.js`
+- GitHub Actions are pinned to commit SHAs, and Dependabot proposes updates weekly
 
 ### Browser Compatibility
 
@@ -146,7 +172,7 @@ Works on all modern browsers including:
 
 ### Customization
 
-The signature generator uses CSS variables for easy theming customization. You can modify the color scheme by adjusting the variables in the `:root` and `[data-theme="dark"]` selectors.
+The signature generator uses CSS variables for easy theming customization. You can modify the color scheme by adjusting the variables in the `:root` and `[data-theme="dark"]` selectors in `styles.css`.
 
 #### Brand Color Schemes
 
