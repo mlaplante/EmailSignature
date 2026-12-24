@@ -76,6 +76,7 @@ const inputs = {
     email: document.getElementById('email'),
     phone: document.getElementById('phone'),
     website: document.getElementById('website'),
+    logoUrl: document.getElementById('logoUrl'),
     bookMe: document.getElementById('bookMe'),
     address: document.getElementById('address'),
     disclaimer: document.getElementById('disclaimer')
@@ -91,6 +92,8 @@ const uploadBtn = document.getElementById('uploadBtn');
 const logoPreview = document.getElementById('logoPreview');
 const logoImage = document.getElementById('logoImage');
 const removeLogo = document.getElementById('removeLogo');
+const uploadNote = document.getElementById('uploadNote');
+const downloadLogo = document.getElementById('downloadLogo');
 let logoDataUrl = null;
 
 // New controls
@@ -189,6 +192,26 @@ function validateUrl(url) {
     }
 }
 
+function validateLogoUrl(url) {
+    if (!url) return { valid: true, message: '' };
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(url);
+    } catch (e) {
+        return { valid: false, message: 'Enter a full link, starting with https://' };
+    }
+    if (parsedUrl.protocol !== 'https:') {
+        return { valid: false, message: 'Use a link that starts with https://' };
+    }
+    if (/\.(svgz?|webp|avif)$/i.test(parsedUrl.pathname)) {
+        return { valid: false, message: 'Use a PNG, JPG or GIF. Some email clients cannot show this format.' };
+    }
+    if (failedLogos.has(parsedUrl.href)) {
+        return { valid: false, message: 'No image found at that link. Share pages (Google Drive, Dropbox) don’t work; link to the image file itself.' };
+    }
+    return { valid: true, message: '' };
+}
+
 function formatPhoneNumber(phone) {
     // Remove all non-digit characters
     const digits = phone.replace(/\D/g, '');
@@ -231,16 +254,21 @@ const validators = {
     email: validateEmail,
     phone: validatePhone,
     website: validateUrl,
+    logoUrl: validateLogoUrl,
     bookMe: validateUrl
 };
-Object.entries(validators).forEach(([key, validate]) => {
+
+function showValidation(key) {
     const input = inputs[key];
-    input.addEventListener('blur', () => {
-        const result = validate(input.value.trim());
-        input.classList.toggle('input-error', !result.valid);
-        input.setAttribute('aria-invalid', String(!result.valid));
-        document.getElementById(`${key}Error`).textContent = result.message;
-    });
+    const result = validators[key](input.value.trim());
+    input.classList.toggle('input-error', !result.valid);
+    input.setAttribute('aria-invalid', String(!result.valid));
+    document.getElementById(`${key}Error`).textContent = result.message;
+}
+
+Object.keys(validators).forEach(key => {
+    const input = inputs[key];
+    input.addEventListener('blur', () => showValidation(key));
     input.addEventListener('focus', () => {
         input.classList.remove('input-error');
         input.removeAttribute('aria-invalid');
@@ -305,6 +333,7 @@ function restoreState(state) {
     if (state.email !== undefined) inputs.email.value = state.email;
     if (state.phone !== undefined) inputs.phone.value = state.phone;
     if (state.website !== undefined) inputs.website.value = state.website;
+    if (state.logoUrl !== undefined) inputs.logoUrl.value = state.logoUrl;
     if (state.bookMe !== undefined) inputs.bookMe.value = state.bookMe;
     if (state.address !== undefined) inputs.address.value = state.address;
     if (state.disclaimer !== undefined) inputs.disclaimer.value = state.disclaimer;
@@ -326,16 +355,8 @@ function restoreState(state) {
         showIconsCheckbox.checked = showIcons;
     }
     
-    if (state.logoDataUrl) {
-        logoDataUrl = state.logoDataUrl;
-        logoImage.src = logoDataUrl;
-        logoPreview.style.display = 'block';
-        uploadBtn.style.display = 'none';
-    } else {
-        logoDataUrl = null;
-        logoPreview.style.display = 'none';
-        uploadBtn.style.display = 'inline-flex';
-    }
+    setUploadedLogo(state.logoDataUrl || null);
+    refreshLogos();
     
     syncClearButtons();
     updatePreview();
@@ -543,25 +564,17 @@ logoInput.addEventListener('change', (e) => {
         }
         
         const reader = new FileReader();
-        reader.onload = (event) => {
-            const dataUrl = event.target.result;
-            // Validate the data URL format - must be a proper image data URL
-            // Block all SVG variants (data:image/svg and data:image/svg+xml) as they can contain scripts
-            if (typeof dataUrl === 'string' && 
-                dataUrl.startsWith('data:image/') && 
-                !dataUrl.startsWith('data:image/svg+xml') &&
-                !dataUrl.startsWith('data:image/svg')) {
-                logoDataUrl = dataUrl;
-                logoImage.src = logoDataUrl;
-                logoPreview.style.display = 'block';
-                uploadBtn.style.display = 'none';
+        reader.onload = async (event) => {
+            try {
+                setUploadedLogo(await toEmailPng(event.target.result));
+                refreshLogos();
                 updatePreview();
                 saveToHistory();
                 autoSave();
-            } else {
+            } catch (err) {
                 showToast('Failed to process the image. Please try a different file.');
-                logoInput.value = '';
             }
+            logoInput.value = '';
         };
         reader.onerror = () => {
             showToast('Failed to read the image file. Please try again.');
@@ -572,14 +585,156 @@ logoInput.addEventListener('change', (e) => {
 });
 
 removeLogo.addEventListener('click', () => {
-    logoDataUrl = null;
-    logoInput.value = '';
-    logoPreview.style.display = 'none';
-    uploadBtn.style.display = 'inline-flex';
+    setUploadedLogo(null);
     updatePreview();
     saveToHistory();
     autoSave();
 });
+
+/*
+ * Logos
+ *
+ * Hosted PNG, JPG and GIF images are the only kind every major email client shows. Gmail
+ * drops inline SVG and embedded (data:) images, and Outlook for Windows handles neither
+ * reliably. So a linked image wins over an uploaded one, and with neither we draw the
+ * sender's initials in plain HTML, which needs no image at all.
+ */
+const LOGO_MAX_WIDTH = 160;
+const LOGO_MAX_HEIGHT = 40;
+const LOGO_TIMEOUT = 10000;
+
+// Pixel size by image source. A source is only used once its size is known, because
+// Outlook for Windows needs explicit width and height attributes.
+const logoSizes = new Map();
+const failedLogos = new Set();
+const pendingLogos = new Set();
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        const timeout = setTimeout(() => reject(new Error('Image timed out')), LOGO_TIMEOUT);
+        image.onload = () => {
+            clearTimeout(timeout);
+            if (image.naturalWidth && image.naturalHeight) resolve(image);
+            else reject(new Error('Image has no size'));
+        };
+        image.onerror = () => {
+            clearTimeout(timeout);
+            reject(new Error('Image failed to load'));
+        };
+        image.src = src;
+    });
+}
+
+function fitLogo(width, height, scale = 1) {
+    const ratio = Math.min(1, LOGO_MAX_WIDTH * scale / width, LOGO_MAX_HEIGHT * scale / height);
+    return { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) };
+}
+
+/** Converts an uploaded image to a PNG at twice the display size, sharp on high-density screens. */
+async function toEmailPng(dataUrl) {
+    const image = await loadImage(dataUrl);
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, fitLogo(image.naturalWidth, image.naturalHeight, 2));
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+}
+
+function setUploadedLogo(dataUrl) {
+    logoDataUrl = dataUrl;
+    logoPreview.style.display = dataUrl ? 'block' : 'none';
+    uploadBtn.style.display = dataUrl ? 'none' : 'inline-flex';
+    uploadNote.hidden = !dataUrl;
+    if (dataUrl) {
+        logoImage.src = dataUrl;
+        downloadLogo.href = dataUrl;
+    } else {
+        logoImage.removeAttribute('src');
+        downloadLogo.removeAttribute('href');
+    }
+}
+
+/** The linked logo's normalized URL, or '' when the field is empty or invalid. */
+function getLinkedLogoUrl() {
+    const url = inputs.logoUrl.value.trim();
+    return url && validateLogoUrl(url).valid ? new URL(url).href : '';
+}
+
+/** The logo to show, or null to fall back to initials. */
+function getLogo() {
+    const linked = getLinkedLogoUrl();
+    const src = logoSizes.has(linked) ? linked : logoDataUrl;
+    return src && logoSizes.has(src) ? { src, embedded: src !== linked, ...logoSizes.get(src) } : null;
+}
+
+/** Measures any logo whose size is not known yet, then redraws the preview. */
+function refreshLogos() {
+    [getLinkedLogoUrl(), logoDataUrl].forEach(async src => {
+        if (!src || logoSizes.has(src) || pendingLogos.has(src)) return;
+        pendingLogos.add(src);
+        try {
+            const image = await loadImage(src);
+            logoSizes.set(src, { width: image.naturalWidth, height: image.naturalHeight });
+        } catch (err) {
+            failedLogos.add(src);
+        }
+        pendingLogos.delete(src);
+        if (inputs.logoUrl.value.trim() && !validateLogoUrl(inputs.logoUrl.value.trim()).valid) {
+            showValidation('logoUrl');
+        }
+        updatePreview();
+        autoSave();
+    });
+}
+
+let logoUrlTimeout;
+inputs.logoUrl.addEventListener('input', () => {
+    clearTimeout(logoUrlTimeout);
+    failedLogos.clear(); // allow another try once the file has been uploaded
+    logoUrlTimeout = setTimeout(refreshLogos, 400);
+});
+
+/** Up to two initials from the name, or one from the company. */
+function getInitials(name, company) {
+    const words = (name || company).split(',')[0].match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’.-]*/gu) || [];
+    const letters = words.map(word => Array.from(word)[0].toUpperCase());
+    return name && letters.length > 1 ? letters[0] + letters[letters.length - 1] : letters[0] || '';
+}
+
+/** White, or the brand's dark text color where white would be too faint. */
+function getBadgeTextColor(background, darkColor) {
+    const hex = background.length === 4 ? background.replace(/[0-9a-f]/gi, '$&$&') : background;
+    const [red, green, blue] = [1, 3, 5].map(i => {
+        const channel = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    return 1.05 / (luminance + 0.05) >= 3 ? '#ffffff' : darkColor;
+}
+
+function generateLogoHTML({ name, company, website }, accentColor, darkColor, hideEmbedded) {
+    const logo = getLogo();
+    const websiteUrl = escapeAttribute(sanitizeUrl(website));
+
+    if (logo && logo.embedded && hideEmbedded) {
+        return '<span style="display: inline-block; padding: 10px; border: 1px dashed #5f6368; color: #5f6368; font-size: 12px;">Gmail blocks uploaded logos</span>';
+    }
+    if (logo) {
+        const { width, height } = fitLogo(logo.width, logo.height);
+        const image = `<img src="${escapeAttribute(logo.src)}" alt="${escapeAttribute(company || 'Logo')}" width="${width}" height="${height}" border="0" style="display: block; width: ${width}px; height: ${height}px; border: 0;">`;
+        return websiteUrl ? `<a href="${websiteUrl}" style="text-decoration: none;">${image}</a>` : image;
+    }
+
+    const initials = escapeHtml(getInitials(name, company));
+    if (!initials) return '';
+    const textColor = getBadgeTextColor(accentColor, darkColor);
+    const label = websiteUrl
+        ? `<a href="${websiteUrl}" style="color: ${textColor}; text-decoration: none;">${initials}</a>`
+        : initials;
+    return `<table cellpadding="0" cellspacing="0" border="0"><tr><td width="40" height="40" align="center" valign="middle" bgcolor="${accentColor}" style="width: 40px; height: 40px; background-color: ${accentColor}; border-radius: 8px; color: ${textColor}; font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: 40px; text-align: center;">${label}</td></tr></table>`;
+}
 
 function escapeHtml(text) {
     if (!text) return '';
@@ -639,7 +794,7 @@ function sanitizeCSSColor(color) {
     return '#000000';
 }
 
-function prepareSignatureData(data) {
+function prepareSignatureData(data, { hideEmbeddedLogo = false } = {}) {
     const { name, title, company, email, phone, website, bookMe, address, disclaimer } = data;
     
     // Sanitize all brand colors to prevent injection attacks
@@ -647,21 +802,7 @@ function prepareSignatureData(data) {
     const safeTextColor = sanitizeCSSColor(currentBrand.textColor);
     const safeMutedColor = sanitizeCSSColor(currentBrand.mutedColor);
     
-    const logoSVG = `<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="40" height="40" rx="8" fill="${safeAccentColor}"/>
-        <path d="M20 12L28 20L20 28L12 20L20 12Z" fill="white" opacity="0.9"/>
-        <circle cx="20" cy="20" r="4" fill="white"/>
-    </svg>`;
-
-    const logoImageHTML = logoDataUrl && typeof logoDataUrl === 'string' && logoDataUrl.startsWith('data:image/')
-        ? `<img src="${escapeAttribute(logoDataUrl)}" alt="Logo" style="width: 40px; height: 40px; display: block; border-radius: 8px;">`
-        : logoSVG;
-
-    // Link the logo only when there is a valid website to link to
-    const websiteUrl = sanitizeUrl(website);
-    const logoHTML = websiteUrl
-        ? `<a href="${escapeAttribute(websiteUrl)}" style="display: inline-block; text-decoration: none;">${logoImageHTML}</a>`
-        : logoImageHTML;
+    const logoHTML = generateLogoHTML(data, safeAccentColor, safeTextColor, hideEmbeddedLogo);
 
     const escapedName = escapeHtml(name);
     const escapedTitle = escapeHtml(title);
@@ -725,7 +866,7 @@ function generateSignatureHTML(data) {
         return escapeHtml(generatePlainTextSignature(data));
     }
 
-    const signatureData = prepareSignatureData(data);
+    const signatureData = prepareSignatureData(data, { hideEmbeddedLogo: currentPreviewMode === 'gmail' });
 
     // Generate HTML based on current preview mode
     if (currentPreviewMode === 'gmail') {
@@ -766,11 +907,13 @@ function generateStandardSignature({ escapedName, escapedTitle, escapedCompany, 
     }
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${currentFontSize}px; line-height: 1.5; color: ${safeTextColor};">
+            ${logoHTML ? `
             <tr>
                 <td style="padding-bottom: 12px;">
                     ${logoHTML}
                 </td>
             </tr>
+            ` : ''}
             ${escapedName ? `
             <tr>
                 <td style="font-weight: 600; font-size: ${currentFontSize + 2}px; padding-bottom: 2px; color: ${safeTextColor};">
@@ -821,9 +964,11 @@ function generateStandardSignatureHorizontal({ escapedName, escapedTitle, escape
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${currentFontSize}px; line-height: 1.5; color: ${safeTextColor};">
             <tr>
+                ${logoHTML ? `
                 <td style="padding-right: 16px; vertical-align: top;">
                     ${logoHTML}
                 </td>
+                ` : ''}
                 <td style="vertical-align: top;">
                     <table cellpadding="0" cellspacing="0" border="0">
                         ${escapedName ? `
@@ -883,11 +1028,13 @@ function generateGmailSignature({ escapedName, escapedTitle, escapedCompany, con
     const baseFontSize = Math.max(11, currentFontSize - 1);
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: Arial, sans-serif; font-size: ${baseFontSize}px; line-height: 1.4; color: #000000;">
+            ${logoHTML ? `
             <tr>
                 <td style="padding-bottom: 10px;">
                     ${logoHTML}
                 </td>
             </tr>
+            ` : ''}
             ${escapedName ? `
             <tr>
                 <td style="font-weight: bold; font-size: ${baseFontSize + 1}px; padding-bottom: 4px; color: #000000;">
@@ -939,9 +1086,11 @@ function generateGmailSignatureHorizontal({ escapedName, escapedTitle, escapedCo
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: Arial, sans-serif; font-size: ${baseFontSize}px; line-height: 1.4; color: #000000;">
             <tr>
+                ${logoHTML ? `
                 <td style="padding-right: 14px; vertical-align: top;">
                     ${logoHTML}
                 </td>
+                ` : ''}
                 <td style="vertical-align: top;">
                     <table cellpadding="0" cellspacing="0" border="0">
                         ${escapedName ? `
@@ -1001,11 +1150,13 @@ function generateOutlookSignature({ escapedName, escapedTitle, escapedCompany, c
     const baseFontSize = Math.max(10, currentFontSize - 3);
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Segoe UI', Tahoma, sans-serif; font-size: ${baseFontSize}pt; line-height: 1.35; color: #000000;">
+            ${logoHTML ? `
             <tr>
                 <td style="padding-bottom: 10px;">
                     ${logoHTML}
                 </td>
             </tr>
+            ` : ''}
             ${escapedName ? `
             <tr>
                 <td style="font-weight: 600; font-size: ${baseFontSize + 1}pt; padding-bottom: 3px; color: #0078d4;">
@@ -1057,9 +1208,11 @@ function generateOutlookSignatureHorizontal({ escapedName, escapedTitle, escaped
     return `
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Segoe UI', Tahoma, sans-serif; font-size: ${baseFontSize}pt; line-height: 1.35; color: #000000;">
             <tr>
+                ${logoHTML ? `
                 <td style="padding-right: 14px; vertical-align: top;">
                     ${logoHTML}
                 </td>
+                ` : ''}
                 <td style="vertical-align: top;">
                     <table cellpadding="0" cellspacing="0" border="0">
                         ${escapedName ? `
@@ -1111,6 +1264,17 @@ function generateOutlookSignatureHorizontal({ escapedName, escapedTitle, escaped
     `;
 }
 
+/**
+ * The signature as it goes into an email, in the selected layout. Whitespace from the
+ * templates is removed: Gmail limits signatures to 10,000 characters.
+ */
+function buildSignature(data) {
+    return generateStandardSignature(prepareSignatureData(data))
+        .replace(/\s*\n\s*/g, ' ')
+        .replace(/> </g, '><')
+        .trim();
+}
+
 function updatePreview() {
     const data = getInputData();
     preview.innerHTML = generateSignatureHTML(data);
@@ -1143,8 +1307,13 @@ async function copySignature() {
         return false;
     }
 
-    // generateStandardSignature respects the currently selected layout
-    const html = generateStandardSignature(prepareSignatureData(data));
+    const linkedLogo = getLinkedLogoUrl();
+    if (linkedLogo && !logoSizes.has(linkedLogo)) {
+        showToast('Still checking your logo link. Try again in a moment.');
+        return false;
+    }
+
+    const html = buildSignature(data);
     let copied;
     try {
         await navigator.clipboard.write([new ClipboardItem({
@@ -1155,7 +1324,13 @@ async function copySignature() {
     } catch (err) {
         copied = copyRenderedHTML(html);
     }
-    showToast(copied ? 'Signature copied to clipboard!' : 'Could not copy. Please use Export HTML instead.');
+    if (!copied) {
+        showToast('Could not copy. Please use Export HTML instead.');
+    } else if (getLogo()?.embedded) {
+        showToast('Copied, but Gmail will not show an uploaded logo. Use an image link instead.');
+    } else {
+        showToast('Signature copied to clipboard!');
+    }
     return copied;
 }
 
@@ -1168,10 +1343,9 @@ function exportSignatureHTML() {
         return;
     }
     
-    const signatureData = prepareSignatureData(data);
 
     // Generate HTML using the currently selected layout
-    const signatureHTML = generateStandardSignature(signatureData);
+    const signatureHTML = buildSignature(data);
 
     // Create a complete HTML document that will work in email clients
     const fullHTML = `<!DOCTYPE html>
@@ -1273,6 +1447,8 @@ function getCurrentSignatureData() {
         email: inputs.email.value,
         phone: inputs.phone.value,
         website: inputs.website.value,
+        logoUrl: inputs.logoUrl.value,
+        logoSize: logoSizes.get(getLinkedLogoUrl()),
         bookMe: inputs.bookMe.value,
         address: inputs.address.value,
         disclaimer: inputs.disclaimer.value,
@@ -1295,6 +1471,7 @@ function isFormEmpty() {
            !inputs.bookMe.value &&
            !inputs.address.value &&
            !inputs.disclaimer.value &&
+           !inputs.logoUrl.value &&
            !logoDataUrl &&
            currentFontSize === 14 &&
            showIcons === true;
@@ -1359,6 +1536,14 @@ function loadSignatureData(silent = false) {
         if (data.website !== undefined && typeof data.website === 'string') {
             inputs.website.value = data.website.substring(0, 200);
         }
+        if (typeof data.logoUrl === 'string') {
+            inputs.logoUrl.value = data.logoUrl.substring(0, 2000);
+            // Reuse the saved size so the logo is ready at once, even offline
+            const linked = getLinkedLogoUrl();
+            if (linked && data.logoSize?.width > 0 && data.logoSize?.height > 0) {
+                logoSizes.set(linked, { width: Number(data.logoSize.width), height: Number(data.logoSize.height) });
+            }
+        }
         if (data.bookMe !== undefined && typeof data.bookMe === 'string') {
             inputs.bookMe.value = data.bookMe.substring(0, 200);
         }
@@ -1398,12 +1583,10 @@ function loadSignatureData(silent = false) {
             !data.logoDataUrl.startsWith('data:image/svg+xml') &&
             !data.logoDataUrl.startsWith('data:image/svg') &&
             data.logoDataUrl.length < 3 * 1024 * 1024) { // A 2MB upload grows by a third as base64
-            logoDataUrl = data.logoDataUrl;
-            logoImage.src = logoDataUrl;
-            logoPreview.style.display = 'block';
-            uploadBtn.style.display = 'none';
+            setUploadedLogo(data.logoDataUrl);
         }
         
+        refreshLogos();
         syncClearButtons();
         updatePreview();
         if (!silent) {
@@ -1450,10 +1633,7 @@ function clearSignatureData() {
         }
         
         // Clear logo
-        logoDataUrl = null;
-        logoInput.value = '';
-        logoPreview.style.display = 'none';
-        uploadBtn.style.display = 'inline-flex';
+        setUploadedLogo(null);
         
         updatePreview();
         saveToHistory();
