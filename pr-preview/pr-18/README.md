@@ -20,7 +20,7 @@ The Email Signature Generator is a web-based application that helps you create b
 - **Dark/Light Theme**: Follows your system setting, and remembers your choice if you switch
 - **Multiple Fields**: Include your name, job title, company name (optional), email address, phone number, office address, an optional company website (linked from your logo), and an optional booking link
 - **Legal Disclaimer Support**: Add legal disclaimer text for regulated industries (appears at the bottom of your signature in italics)
-- **Custom Logo Upload**: Upload your own logo image to personalize your signature
+- **Logos That Show Everywhere**: Link to a hosted logo, or use an initials badge that needs no image
 - **Icon Toggle**: Choose whether to show or hide phone/email icons (📧 and 📞) in your signature
 - **Font Size Control**: Adjust the font size of your signature (10px to 18px) to make it more or less prominent
 - **Field Validation**: Real-time validation for email format, phone format, and URL format with helpful error messages
@@ -42,8 +42,8 @@ The Email Signature Generator is a web-based application that helps you create b
   - macOS Mail
   - iOS Mail
 - **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **No Dependencies**: Plain HTML, CSS and JavaScript with no libraries, build step or third-party requests
-- **Privacy-Focused**: All processing happens in your browser - no data is sent to any server
+- **No Dependencies**: Plain HTML, CSS and JavaScript with no libraries or build step, and no third-party requests unless you link a logo
+- **Privacy-Focused**: All processing happens in your browser - nothing you enter is sent to a server. If you link a logo, your browser loads it from that address
 
 ## Usage
 
@@ -61,7 +61,8 @@ The Email Signature Generator is a web-based application that helps you create b
    - **Phone Number**: Your contact number (auto-formatted as you type)
    - **Company Website (Optional)**: Your logo links here when set (validated in real-time)
    - **Booking Link (Optional)**: Optional link to your booking/scheduling page (e.g., Calendly, validated in real-time)
-   - **Custom Logo**: Upload your own logo image (or use the default branded icon)
+   - **Logo Image Link (Optional)**: Direct https link to a PNG, JPG or GIF. Without a logo, your initials are used
+   - **Upload a Logo (Optional)**: Resizes an image to an email-ready PNG for you to host (see [Logos and Email Clients](#logos-and-email-clients))
    - **Office Address (Optional)**: Your office address or location
    - **Legal Disclaimer (Optional)**: Legal disclaimer text for regulated industries
 5. Customize your signature appearance:
@@ -137,6 +138,16 @@ Simply click the "How to import" button to access platform-specific instructions
 - **Vanilla JavaScript**: No frameworks or libraries required
 - **Self-hosted fonts**: DM Sans (SIL Open Font License, see `fonts/`)
 
+### Logos and Email Clients
+
+| Logo | Gmail | Outlook (Windows) | Outlook (web, Mac, mobile) | Apple Mail | Yahoo |
+| --- | --- | --- | --- | --- | --- |
+| Image link (PNG, JPG, GIF) | Yes | Yes | Yes | Yes | Yes |
+| Initials badge (default) | Yes | Yes, square corners | Yes | Yes | Yes |
+| Uploaded file (embedded) | No | Unreliable | Yes | Yes | Yes |
+
+Support data from [Can I email](https://www.caniemail.com/). To use your own logo everywhere, host the file somewhere public, such as your website, and paste its direct link. The app has no server, so it cannot host images for you.
+
 ### Project Structure
 
 - `index.html`: page markup and Content Security Policy
@@ -148,7 +159,7 @@ Keep these files together when you copy or host the app; `index.html` does not w
 
 ### Security
 
-- A strict Content Security Policy blocks inline scripts and all third-party requests, so keep JavaScript in `app.js`
+- A strict Content Security Policy blocks inline scripts and third-party requests other than https images (for linked logos), so keep JavaScript in `app.js`
 - GitHub Actions are pinned to commit SHAs, and Dependabot proposes updates weekly
 
 ### Browser Compatibility

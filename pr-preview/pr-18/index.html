@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Scripts may only load from this origin; inline scripts are blocked. Styles still need
+    <!-- Scripts may only load from this origin; inline scripts are blocked. Images may load from
+         any https site so linked logos can be previewed. Styles still need
          'unsafe-inline' because email signatures are built from inline style attributes. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
     <meta name="description" content="Create a professional email signature in your browser. Nothing you enter leaves your device.">
     <meta name="color-scheme" content="light dark">
@@ -124,8 +125,19 @@
                         <!-- Swatches are built from brandPresets in app.js -->
                         <div class="swatches" id="brandSwatches"></div>
                     </fieldset>
+                    <div class="field full">
+                        <label for="logoUrl">Logo image link <span class="optional">Optional</span></label>
+                        <div class="input-wrapper">
+                            <input type="url" id="logoUrl" autocomplete="off" placeholder="https://yourcompany.com/logo.png" aria-describedby="logoUrlHint logoUrlError">
+                            <button type="button" class="clear-btn" data-input="logoUrl" aria-label="Clear logo image link">
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4L4 12M4 4l8 8"/></svg>
+                            </button>
+                        </div>
+                        <p class="hint" id="logoUrlHint">Shows in every major email client. Link straight to a PNG, JPG or GIF that is public on the web. Without a logo, your initials are used.</p>
+                        <p class="error" id="logoUrlError"></p>
+                    </div>
                     <div class="field">
-                        <label for="logo">Logo <span class="optional">Optional</span></label>
+                        <label for="logo">Upload a logo <span class="optional">Optional</span></label>
                         <input type="file" id="logo" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;">
                         <button type="button" class="btn btn-secondary" id="uploadBtn">
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2M11 5L8 2m0 0L5 5m3-3v9"/></svg>
@@ -137,7 +149,11 @@
                                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4L4 12M4 4l8 8"/></svg>
                             </button>
                         </div>
-                        <p class="hint">JPEG, PNG, GIF or WebP, up to 2MB.</p>
+                        <div class="note" id="uploadNote" hidden>
+                            <p><strong>Gmail and some versions of Outlook won’t show an uploaded logo.</strong> To fix that, put this PNG on your website and paste its link above.</p>
+                            <a class="btn-link" id="downloadLogo" download="signature-logo.png">Download email-ready PNG</a>
+                        </div>
+                        <p class="hint">No link yet? Upload a file up to 2MB and we’ll resize it for email.</p>
                     </div>
                     <div class="field">
                         <label for="fontSize">Text size <span class="optional" id="fontSizeValue">14px</span></label>
@@ -289,6 +305,15 @@
                     <li>Select all existing text and delete it</li>
                     <li>Paste your new signature (long press and select Paste)</li>
                     <li>Go back to save automatically</li>
+                </ol>
+            </details>
+            <details name="guide">
+                <summary>Logo not showing?</summary>
+                <ol>
+                    <li>Use the "Logo image link" field, not an uploaded file</li>
+                    <li>Open the link in a private browser window. You should see only the image, without signing in</li>
+                    <li>Keep the image online. Emails you already sent load it from that link</li>
+                    <li>Some recipients block all images until they choose to show them. They see your company name instead</li>
                 </ol>
             </details>
         </div>

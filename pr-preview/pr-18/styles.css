@@ -437,6 +437,25 @@ input[type="range"] {
     border-radius: 6px;
 }
 
+.note {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: var(--accent-soft);
+    border-radius: 10px;
+    font-size: 0.8125rem;
+}
+
+.note .btn-link {
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0;
+    color: inherit;
+}
+
+.note:not([hidden]) + .hint {
+    display: none;
+}
+
 .btn-remove-logo {
     position: absolute;
     top: -10px;
