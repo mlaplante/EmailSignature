@@ -76,6 +76,7 @@ const inputs = {
     company: document.getElementById('company'),
     email: document.getElementById('email'),
     phone: document.getElementById('phone'),
+    website: document.getElementById('website'),
     bookMe: document.getElementById('bookMe'),
     address: document.getElementById('address'),
     disclaimer: document.getElementById('disclaimer')
@@ -98,7 +99,7 @@ const fontSizeValue = document.getElementById('fontSizeValue');
 const showIconsCheckbox = document.getElementById('showIcons');
 let currentFontSize = 14;
 let showIcons = true;
-let currentDeviceView = 'mobile';
+let currentDeviceView = 'desktop';
 
 const preview = document.getElementById('signaturePreview');
 const previewContent = document.getElementById('previewContent');
@@ -136,12 +137,16 @@ fontSizeInput.addEventListener('input', (e) => {
     currentFontSize = parseInt(e.target.value);
     fontSizeValue.textContent = `${currentFontSize}px`;
     updatePreview();
+    scheduleHistory();
+    autoSave();
 });
 
 // Show icons checkbox
 showIconsCheckbox.addEventListener('change', (e) => {
     showIcons = e.target.checked;
     updatePreview();
+    saveToHistory();
+    autoSave();
 });
 
 // Validation functions
@@ -213,57 +218,37 @@ inputs.phone.addEventListener('input', (e) => {
         // Adjust cursor position after formatting
         const lengthDiff = formatted.length - originalLength;
         e.target.setSelectionRange(cursorPos + lengthDiff, cursorPos + lengthDiff);
+        updatePreview();
+        autoSave();
     }, 500);
 });
 
 // Input validation handlers
-inputs.email.addEventListener('blur', (e) => {
-    const result = validateEmail(e.target.value.trim());
-    if (!result.valid) {
-        e.target.classList.add('input-error');
-        showToast(result.message);
-    } else {
-        e.target.classList.remove('input-error');
-        if (e.target.value) e.target.classList.add('input-success');
-    }
-});
-
-inputs.email.addEventListener('focus', (e) => {
-    e.target.classList.remove('input-error', 'input-success');
-});
-
-inputs.phone.addEventListener('blur', (e) => {
-    const result = validatePhone(e.target.value.trim());
-    if (!result.valid) {
-        e.target.classList.add('input-error');
-        showToast(result.message);
-    } else {
-        e.target.classList.remove('input-error');
-        if (e.target.value) e.target.classList.add('input-success');
-    }
-});
-
-inputs.phone.addEventListener('focus', (e) => {
-    e.target.classList.remove('input-error', 'input-success');
-});
-
-inputs.bookMe.addEventListener('blur', (e) => {
-    const result = validateUrl(e.target.value.trim());
-    if (!result.valid) {
-        e.target.classList.add('input-error');
-        showToast(result.message);
-    } else {
-        e.target.classList.remove('input-error');
-        if (e.target.value) e.target.classList.add('input-success');
-    }
-});
-
-inputs.bookMe.addEventListener('focus', (e) => {
-    e.target.classList.remove('input-error', 'input-success');
+const validators = {
+    email: validateEmail,
+    phone: validatePhone,
+    website: validateUrl,
+    bookMe: validateUrl
+};
+Object.entries(validators).forEach(([key, validate]) => {
+    const input = inputs[key];
+    input.addEventListener('blur', () => {
+        const result = validate(input.value.trim());
+        input.classList.toggle('input-error', !result.valid);
+        input.classList.toggle('input-success', Boolean(result.valid && input.value));
+        input.setAttribute('aria-invalid', String(!result.valid));
+        if (!result.valid) showToast(result.message);
+    });
+    input.addEventListener('focus', () => {
+        input.classList.remove('input-error', 'input-success');
+        input.removeAttribute('aria-invalid');
+    });
 });
 
 // Undo/Redo functionality
 function saveToHistory() {
+    clearTimeout(historyTimeout);
+    historyTimeout = null;
     const state = getCurrentSignatureData();
     
     // Remove any states after current index
@@ -281,6 +266,7 @@ function saveToHistory() {
 }
 
 function undo() {
+    flushHistory();
     if (historyIndex > 0) {
         historyIndex--;
         const state = JSON.parse(history[historyIndex]);
@@ -290,6 +276,7 @@ function undo() {
 }
 
 function redo() {
+    flushHistory();
     if (historyIndex < history.length - 1) {
         historyIndex++;
         const state = JSON.parse(history[historyIndex]);
@@ -306,6 +293,7 @@ function restoreState(state) {
     if (state.company !== undefined) inputs.company.value = state.company;
     if (state.email !== undefined) inputs.email.value = state.email;
     if (state.phone !== undefined) inputs.phone.value = state.phone;
+    if (state.website !== undefined) inputs.website.value = state.website;
     if (state.bookMe !== undefined) inputs.bookMe.value = state.bookMe;
     if (state.address !== undefined) inputs.address.value = state.address;
     if (state.disclaimer !== undefined) inputs.disclaimer.value = state.disclaimer;
@@ -338,7 +326,9 @@ function restoreState(state) {
         uploadBtn.style.display = 'inline-flex';
     }
     
+    syncClearButtons();
     updatePreview();
+    autoSave();
 }
 
 // Keyboard shortcuts
@@ -349,7 +339,8 @@ document.addEventListener('keydown', (e) => {
     if (modKey && e.key === 's') {
         e.preventDefault();
         saveSignatureData();
-    } else if (modKey && e.key === 'c' && !e.target.matches('input, textarea')) {
+    } else if (modKey && e.key === 'c' && !e.shiftKey && !e.target.matches('input, textarea') &&
+               window.getSelection().isCollapsed) {
         e.preventDefault();
         copySignature();
     } else if (modKey && e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
@@ -365,11 +356,33 @@ document.addEventListener('keydown', (e) => {
 const sunIcon = document.querySelector('.sun-icon');
 const moonIcon = document.querySelector('.moon-icon');
 
+const THEME_KEY = 'emailSignatureTheme';
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    themeToggle.setAttribute('aria-pressed', String(isDark));
+    sunIcon.style.display = isDark ? 'none' : 'block';
+    moonIcon.style.display = isDark ? 'block' : 'none';
+}
+
+// Use the visitor's saved choice, otherwise follow the system setting
+let savedTheme = null;
+try {
+    savedTheme = localStorage.getItem(THEME_KEY);
+} catch (e) {
+    // Storage is unavailable; follow the system setting
+}
+applyTheme(savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+
 themeToggle.addEventListener('click', () => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
-    sunIcon.style.display = isDark ? 'block' : 'none';
-    moonIcon.style.display = isDark ? 'none' : 'block';
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try {
+        localStorage.setItem(THEME_KEY, theme);
+    } catch (e) {
+        // The theme still applies for this visit
+    }
 });
 
 // Brand selector functionality
@@ -399,15 +412,19 @@ previewTabs.forEach(tab => {
         
         if (previewType) {
             // Remove active from preview mode tabs only
-            document.querySelectorAll('[data-preview]').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
+            document.querySelectorAll('[data-preview]').forEach(t => {
+                t.classList.toggle('active', t === tab);
+                t.setAttribute('aria-pressed', String(t === tab));
+            });
             currentPreviewMode = previewType;
             updatePreviewMode();
             updatePreview();
         } else if (deviceType) {
             // Remove active from device tabs only
-            document.querySelectorAll('[data-device]').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
+            document.querySelectorAll('[data-device]').forEach(t => {
+                t.classList.toggle('active', t === tab);
+                t.setAttribute('aria-pressed', String(t === tab));
+            });
             currentDeviceView = deviceType;
             updateDeviceView();
         }
@@ -441,40 +458,40 @@ clearBtns.forEach(btn => {
         
         input.value = '';
         input.focus();
+        syncClearButtons();
         updatePreview();
+        saveToHistory();
+        autoSave();
     });
 });
 
-// Show/hide clear buttons
-Object.entries(inputs).forEach(([key, input]) => {
-    // Only process INPUT elements (excludes selects, which don't have clear buttons)
-    // Also exclude file inputs which have their own remove button
-    if (input.tagName !== 'INPUT' || input.type === 'file') return;
-    
-    input.addEventListener('input', (e) => {
-        const wrapper = e.target.closest('.input-wrapper');
-        if (!wrapper) return;
-        
-        const clearBtn = wrapper.querySelector('.clear-btn');
-        if (!clearBtn) return;
-        
-        if (e.target.value) {
-            clearBtn.classList.add('visible');
-        } else {
-            clearBtn.classList.remove('visible');
-        }
-        updatePreview();
+// Show a clear button only for fields that have a value
+function syncClearButtons() {
+    clearBtns.forEach(btn => {
+        btn.classList.toggle('visible', Boolean(inputs[btn.dataset.input].value));
     });
-});
+}
 
-// Save to history on input changes (debounced)
+// Save to history once typing pauses
 let historyTimeout;
-Object.entries(inputs).forEach(([key, input]) => {
+function scheduleHistory() {
+    clearTimeout(historyTimeout);
+    historyTimeout = setTimeout(flushHistory, 1000);
+}
+
+// Record a change that is still waiting on the debounce, so undo/redo act on it
+function flushHistory() {
+    if (!historyTimeout) return;
+    clearTimeout(historyTimeout);
+    historyTimeout = null;
+    saveToHistory();
+}
+
+Object.values(inputs).forEach(input => {
     input.addEventListener('input', () => {
-        clearTimeout(historyTimeout);
-        historyTimeout = setTimeout(() => {
-            saveToHistory();
-        }, 1000); // Save after 1 second of no typing
+        syncClearButtons();
+        updatePreview();
+        scheduleHistory();
     });
 });
 
@@ -522,6 +539,7 @@ logoInput.addEventListener('change', (e) => {
                 logoPreview.style.display = 'block';
                 uploadBtn.style.display = 'none';
                 updatePreview();
+                saveToHistory();
                 autoSave();
             } else {
                 showToast('Failed to process the image. Please try a different file.');
@@ -542,6 +560,7 @@ removeLogo.addEventListener('click', () => {
     logoPreview.style.display = 'none';
     uploadBtn.style.display = 'inline-flex';
     updatePreview();
+    saveToHistory();
     autoSave();
 });
 
@@ -604,7 +623,7 @@ function sanitizeCSSColor(color) {
 }
 
 function prepareSignatureData(data) {
-    const { name, title, company, email, phone, bookMe, address, disclaimer } = data;
+    const { name, title, company, email, phone, website, bookMe, address, disclaimer } = data;
     
     // Sanitize all brand colors to prevent injection attacks
     const safeAccentColor = sanitizeCSSColor(currentBrand.accentColor);
@@ -617,9 +636,15 @@ function prepareSignatureData(data) {
         <circle cx="20" cy="20" r="4" fill="white"/>
     </svg>`;
 
-    const logoHTML = logoDataUrl && typeof logoDataUrl === 'string' && logoDataUrl.startsWith('data:image/')
+    const logoImageHTML = logoDataUrl && typeof logoDataUrl === 'string' && logoDataUrl.startsWith('data:image/')
         ? `<img src="${escapeAttribute(logoDataUrl)}" alt="Logo" style="width: 40px; height: 40px; display: block; border-radius: 8px;">`
         : logoSVG;
+
+    // Link the logo only when there is a valid website to link to
+    const websiteUrl = sanitizeUrl(website);
+    const logoHTML = websiteUrl
+        ? `<a href="${escapeAttribute(websiteUrl)}" style="display: inline-block; text-decoration: none;">${logoImageHTML}</a>`
+        : logoImageHTML;
 
     const escapedName = escapeHtml(name);
     const escapedTitle = escapeHtml(title);
@@ -661,16 +686,19 @@ function getInputData() {
         company: inputs.company.value.trim(),
         email: inputs.email.value.trim(),
         phone: inputs.phone.value.trim(),
+        website: inputs.website.value.trim(),
         bookMe: inputs.bookMe.value.trim(),
         address: inputs.address.value.trim(),
         disclaimer: inputs.disclaimer.value.trim()
     };
 }
 
+function hasSignatureData(data) {
+    return Object.values(data).some(Boolean);
+}
+
 function generateSignatureHTML(data) {
-    const { name, title, company, email, phone, bookMe, address, disclaimer } = data;
-    
-    if (!name && !title && !company && !email && !phone && !bookMe && !address && !disclaimer) {
+    if (!hasSignatureData(data)) {
         const safeMutedColor = sanitizeCSSColor(currentBrand.mutedColor);
         return `<p style="color: ${safeMutedColor}; font-style: italic;">Enter your details to see a preview</p>`;
     }
@@ -693,7 +721,7 @@ function generateSignatureHTML(data) {
 }
 
 function generatePlainTextSignature(data) {
-    const { name, title, company, email, phone, bookMe, address, disclaimer } = data;
+    const { name, title, company, email, phone, website, bookMe, address, disclaimer } = data;
     let text = '';
     
     if (name) text += name + '\n';
@@ -705,6 +733,7 @@ function generatePlainTextSignature(data) {
     
     if (email) text += 'Email: ' + email + '\n';
     if (phone) text += 'Phone: ' + phone + '\n';
+    if (website) text += 'Website: ' + website + '\n';
     if (bookMe) text += 'Book a Meeting: ' + bookMe + '\n';
     
     if (disclaimer) {
@@ -722,9 +751,7 @@ function generateStandardSignature({ escapedName, escapedTitle, escapedCompany, 
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${currentFontSize}px; line-height: 1.5; color: ${safeTextColor};">
             <tr>
                 <td style="padding-bottom: 12px;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
             </tr>
             ${escapedName ? `
@@ -778,12 +805,10 @@ function generateStandardSignatureHorizontal({ escapedName, escapedTitle, escape
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: ${currentFontSize}px; line-height: 1.5; color: ${safeTextColor};">
             <tr>
                 <td style="padding-right: 16px; vertical-align: top;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
                 <td style="vertical-align: top;">
-                    <table cellpadding="0" cellspacing="0" border="0;">
+                    <table cellpadding="0" cellspacing="0" border="0">
                         ${escapedName ? `
                         <tr>
                             <td style="font-weight: 600; font-size: ${currentFontSize + 2}px; padding-bottom: 2px; color: ${safeTextColor};">
@@ -843,9 +868,7 @@ function generateGmailSignature({ escapedName, escapedTitle, escapedCompany, con
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: Arial, sans-serif; font-size: ${baseFontSize}px; line-height: 1.4; color: #000000;">
             <tr>
                 <td style="padding-bottom: 10px;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
             </tr>
             ${escapedName ? `
@@ -900,9 +923,7 @@ function generateGmailSignatureHorizontal({ escapedName, escapedTitle, escapedCo
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: Arial, sans-serif; font-size: ${baseFontSize}px; line-height: 1.4; color: #000000;">
             <tr>
                 <td style="padding-right: 14px; vertical-align: top;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
                 <td style="vertical-align: top;">
                     <table cellpadding="0" cellspacing="0" border="0">
@@ -965,9 +986,7 @@ function generateOutlookSignature({ escapedName, escapedTitle, escapedCompany, c
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Segoe UI', Tahoma, sans-serif; font-size: ${baseFontSize}pt; line-height: 1.35; color: #000000;">
             <tr>
                 <td style="padding-bottom: 10px;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
             </tr>
             ${escapedName ? `
@@ -1022,9 +1041,7 @@ function generateOutlookSignatureHorizontal({ escapedName, escapedTitle, escaped
         <table cellpadding="0" cellspacing="0" border="0" style="font-family: 'Segoe UI', Tahoma, sans-serif; font-size: ${baseFontSize}pt; line-height: 1.35; color: #000000;">
             <tr>
                 <td style="padding-right: 14px; vertical-align: top;">
-                    <a href="https://yourcompany.com" style="display: inline-block; text-decoration: none;">
-                        ${logoHTML}
-                    </a>
+                    ${logoHTML}
                 </td>
                 <td style="vertical-align: top;">
                     <table cellpadding="0" cellspacing="0" border="0">
@@ -1082,45 +1099,53 @@ function updatePreview() {
     preview.innerHTML = generateSignatureHTML(data);
 }
 
+// Fallback for browsers without ClipboardItem: copy a rendered, off-screen signature
+// so the clipboard gets rich content rather than HTML source.
+function copyRenderedHTML(html) {
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    holder.style.cssText = 'position: fixed; left: -9999px; background: #ffffff;';
+    document.body.appendChild(holder);
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(holder);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const copied = document.execCommand('copy');
+    selection.removeAllRanges();
+    holder.remove();
+    return copied;
+}
+
+/** Copies the signature; resolves to whether it reached the clipboard. */
 async function copySignature() {
     const data = getInputData();
-    const signatureData = prepareSignatureData(data);
-
-    // Copy using the currently selected layout
-    let html;
-    if (currentLayout === 'horizontal') {
-        html = generateStandardSignatureHorizontal(signatureData);
-    } else {
-        html = generateStandardSignature(signatureData);
+    if (!hasSignatureData(data)) {
+        showToast('Please enter your signature details before copying.');
+        return false;
     }
 
+    // generateStandardSignature respects the currently selected layout
+    const html = generateStandardSignature(prepareSignatureData(data));
+    let copied;
     try {
-        const type = 'text/html';
-        const blob = new Blob([html], { type });
-        const clipboardItem = new ClipboardItem({ [type]: blob });
-        await navigator.clipboard.write([clipboardItem]);
-        
-        showToast();
+        await navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([generatePlainTextSignature(data)], { type: 'text/plain' })
+        })]);
+        copied = true;
     } catch (err) {
-        // Fallback for browsers that don't support ClipboardItem
-        const textarea = document.createElement('textarea');
-        textarea.value = html;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        
-        showToast();
+        copied = copyRenderedHTML(html);
     }
+    showToast(copied ? 'Signature copied to clipboard!' : 'Could not copy. Please use Export HTML instead.');
+    return copied;
 }
 
 function exportSignatureHTML() {
     const data = getInputData();
     
     // Validate that there's some data to export
-    if (!data.name && !data.title && !data.company && !data.email && !data.phone && !data.bookMe) {
+    if (!hasSignatureData(data)) {
         showToast('Please enter your signature details before exporting.');
         return;
     }
@@ -1128,12 +1153,7 @@ function exportSignatureHTML() {
     const signatureData = prepareSignatureData(data);
 
     // Generate HTML using the currently selected layout
-    let signatureHTML;
-    if (currentLayout === 'horizontal') {
-        signatureHTML = generateStandardSignatureHorizontal(signatureData);
-    } else {
-        signatureHTML = generateStandardSignature(signatureData);
-    }
+    const signatureHTML = generateStandardSignature(signatureData);
 
     // Create a complete HTML document that will work in email clients
     const fullHTML = `<!DOCTYPE html>
@@ -1162,10 +1182,12 @@ ${signatureHTML}
     showToast('Signature HTML exported successfully!');
 }
 
-function showToast(message = 'Signature copied to clipboard!') {
+let toastTimeout;
+function showToast(message) {
     toast.textContent = message;
     toast.classList.add('show');
-    setTimeout(() => {
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
         toast.classList.remove('show');
     }, 3000);
 }
@@ -1173,16 +1195,16 @@ function showToast(message = 'Signature copied to clipboard!') {
 copyBtn.addEventListener('click', copySignature);
 const exportBtn = document.getElementById('exportBtn');
 exportBtn.addEventListener('click', exportSignatureHTML);
-howToBtn.addEventListener('click', () => modal.classList.add('active'));
+howToBtn.addEventListener('click', () => modal.showModal());
 sendTestBtn.addEventListener('click', sendTestEmail);
-modalClose.addEventListener('click', () => modal.classList.remove('active'));
+modalClose.addEventListener('click', () => modal.close());
 modal.addEventListener('click', (e) => {
     if (e.target === modal) {
-        modal.classList.remove('active');
+        modal.close();
     }
 });
 
-function sendTestEmail() {
+async function sendTestEmail() {
     const data = getInputData();
     
     if (!data.email) {
@@ -1196,24 +1218,19 @@ function sendTestEmail() {
         return;
     }
 
-    const signatureData = prepareSignatureData(data);
-    let signatureHTML;
-    
-    if (currentLayout === 'horizontal') {
-        signatureHTML = generateStandardSignatureHorizontal(signatureData);
-    } else {
-        signatureHTML = generateStandardSignature(signatureData);
-    }
+    // mailto: links only support plain text, so put the formatted signature on the
+    // clipboard for the user to paste.
+    if (!await copySignature()) return;
 
     const subject = 'Email Signature Test';
-    const body = `Here is your new email signature:\n\n${signatureHTML}`;
+    const body = 'Paste your signature below this line (Ctrl/Cmd+V), then send:\n\n';
     
     // Create mailto link with properly encoded parameters to prevent injection
     const mailtoLink = `mailto:${encodeURIComponent(data.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     
     try {
         window.location.href = mailtoLink;
-        showToast('Opening your email client...');
+        showToast('Signature copied. Paste it into the email that opens.');
     } catch (e) {
         showToast('Could not open email client. Please copy your signature manually.');
     }
@@ -1234,6 +1251,7 @@ function getCurrentSignatureData() {
         company: inputs.company.value,
         email: inputs.email.value,
         phone: inputs.phone.value,
+        website: inputs.website.value,
         bookMe: inputs.bookMe.value,
         address: inputs.address.value,
         disclaimer: inputs.disclaimer.value,
@@ -1252,6 +1270,7 @@ function isFormEmpty() {
            !inputs.company.value && 
            !inputs.email.value && 
            !inputs.phone.value && 
+           !inputs.website.value &&
            !inputs.bookMe.value &&
            !inputs.address.value &&
            !inputs.disclaimer.value &&
@@ -1317,6 +1336,9 @@ function loadSignatureData(silent = false) {
         if (data.phone !== undefined && typeof data.phone === 'string') {
             inputs.phone.value = data.phone.substring(0, 50);
         }
+        if (data.website !== undefined && typeof data.website === 'string') {
+            inputs.website.value = data.website.substring(0, 200);
+        }
         if (data.bookMe !== undefined && typeof data.bookMe === 'string') {
             inputs.bookMe.value = data.bookMe.substring(0, 200);
         }
@@ -1355,26 +1377,14 @@ function loadSignatureData(silent = false) {
             data.logoDataUrl.startsWith('data:image/') && 
             !data.logoDataUrl.startsWith('data:image/svg+xml') &&
             !data.logoDataUrl.startsWith('data:image/svg') &&
-            data.logoDataUrl.length < 2 * 1024 * 1024) { // Max 2MB
+            data.logoDataUrl.length < 3 * 1024 * 1024) { // A 2MB upload grows by a third as base64
             logoDataUrl = data.logoDataUrl;
             logoImage.src = logoDataUrl;
             logoPreview.style.display = 'block';
             uploadBtn.style.display = 'none';
         }
         
-        // Update clear button visibility
-        Object.entries(inputs).forEach(([key, input]) => {
-            if (input.tagName === 'INPUT' && input.type !== 'file' && input.value) {
-                const wrapper = input.closest('.input-wrapper');
-                if (wrapper) {
-                    const clearBtn = wrapper.querySelector('.clear-btn');
-                    if (clearBtn) {
-                        clearBtn.classList.add('visible');
-                    }
-                }
-            }
-        });
-        
+        syncClearButtons();
         updatePreview();
         if (!silent) {
             showToast('Signature loaded successfully!');
@@ -1396,19 +1406,20 @@ function clearSignatureData() {
         // Clear brand
         setBrand('default');
         
-        // Clear all inputs
-        Object.entries(inputs).forEach(([key, input]) => {
-            if (input.tagName === 'INPUT' && input.type !== 'file') {
-                input.value = '';
-                const wrapper = input.closest('.input-wrapper');
-                if (wrapper) {
-                    const clearBtn = wrapper.querySelector('.clear-btn');
-                    if (clearBtn) {
-                        clearBtn.classList.remove('visible');
-                    }
-                }
-            }
+        // Clear all text fields
+        Object.values(inputs).forEach(input => {
+            if (input !== inputs.brand) input.value = '';
+            input.classList.remove('input-error', 'input-success');
+            input.removeAttribute('aria-invalid');
         });
+        syncClearButtons();
+
+        // Reset font size and icons
+        currentFontSize = 14;
+        fontSizeInput.value = currentFontSize;
+        fontSizeValue.textContent = `${currentFontSize}px`;
+        showIcons = true;
+        showIconsCheckbox.checked = true;
         
         // Reset layout
         currentLayout = 'vertical';
@@ -1424,6 +1435,7 @@ function clearSignatureData() {
         uploadBtn.style.display = 'inline-flex';
         
         updatePreview();
+        saveToHistory();
         showToast('Saved signature cleared!');
     } catch (e) {
         showToast('Failed to clear signature data.');
@@ -1442,7 +1454,9 @@ function autoSave() {
 
 // Add event listeners for save/load/clear buttons
 saveBtn.addEventListener('click', saveSignatureData);
-loadBtn.addEventListener('click', loadSignatureData);
+loadBtn.addEventListener('click', () => {
+    if (loadSignatureData()) saveToHistory();
+});
 clearBtn.addEventListener('click', clearSignatureData);
 
 // Add auto-save on input changes
@@ -1460,10 +1474,10 @@ layoutRadios.forEach(radio => {
 brandColorDot.style.backgroundColor = sanitizeCSSColor(currentBrand.accentColor);
 updatePreview();
 
-// Initialize history with current state
-saveToHistory();
-
 // Auto-load saved data on page load only if form is empty
 if (isFormEmpty()) {
     loadSignatureData(true); // silent = true to not show toast on initial load
 }
+
+// Start history from the loaded state so undo cannot go back to a blank form
+saveToHistory();

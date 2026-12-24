@@ -17,8 +17,8 @@ The Email Signature Generator is a web-based application that helps you create b
 - **Flexible Layouts**: Choose between vertical or horizontal signature layouts to suit your preferences
 - **Email Client Preview Modes**: Switch between Standard, Gmail, Outlook, and Plain Text preview modes to see how your signature will appear in different email clients
 - **Device Preview**: Toggle between desktop and mobile preview sizes to ensure your signature looks great on all devices
-- **Dark/Light Theme**: Toggle between dark and light themes for comfortable viewing
-- **Multiple Fields**: Include your name, job title, company name (optional), email address, phone number, office address, and an optional booking link
+- **Dark/Light Theme**: Follows your system setting, and remembers your choice if you switch
+- **Multiple Fields**: Include your name, job title, company name (optional), email address, phone number, office address, an optional company website (linked from your logo), and an optional booking link
 - **Legal Disclaimer Support**: Add legal disclaimer text for regulated industries (appears at the bottom of your signature in italics)
 - **Custom Logo Upload**: Upload your own logo image to personalize your signature
 - **Icon Toggle**: Choose whether to show or hide phone/email icons (📧 and 📞) in your signature
@@ -31,7 +31,7 @@ The Email Signature Generator is a web-based application that helps you create b
   - **Ctrl/Cmd+Z** to undo changes
   - **Ctrl/Cmd+Shift+Z** to redo changes
 - **Undo/Redo Functionality**: Full undo/redo support for all changes (up to 50 history states)
-- **Send Test Email**: Send a test email to yourself with your signature to preview it in your email client
+- **Send Test Email**: Copies your signature and opens a draft to yourself, ready to paste into
 - **Plain Text Fallback**: View and copy a plain text version of your signature for text-only email clients
 - **Save/Load Functionality**: Automatically saves your signature data to your browser's local storage so you can return later and continue where you left off
 - **One-Click Copy**: Copy your signature to clipboard with a single click
@@ -80,7 +80,7 @@ The Email Signature Generator is a web-based application that helps you create b
     - **Ctrl/Cmd+Z**: Undo changes
     - **Ctrl/Cmd+Shift+Z**: Redo changes
 11. Click "Copy Signature" to copy the formatted signature to your clipboard in your selected layout
-12. Click "Send Test Email" to send a test email to yourself with your signature
+12. Click "Send Test Email" to copy your signature and open a draft to yourself, then paste it in and send
 13. Click "Export HTML" to download your signature as an HTML file
 14. Click "How to Import?" to see instructions for your email client
 15. When you return to the page, your saved signature data will be automatically loaded

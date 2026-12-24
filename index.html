@@ -7,6 +7,8 @@
          'unsafe-inline' because email signatures are built from inline style attributes. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Create a professional email signature in your browser. Nothing you enter leaves your device.">
+    <meta name="color-scheme" content="light dark">
     <title>Email Signature Generator</title>
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,10 +16,11 @@
     <div class="container">
         <header>
             <h1>Email Signature Generator</h1>
-            <p class="subtitle">Create a professional signature for your email</p>
+            <p class="subtitle">Create a professional signature for your email. Everything stays in your browser.</p>
         </header>
 
-        <div class="form-section">
+        <main class="workspace">
+        <section class="form-section" aria-label="Signature details">
             <div class="layout-section">
                 <h3>Signature Layout</h3>
                 <div class="layout-options">
@@ -25,7 +28,7 @@
                         <input type="radio" id="layoutVertical" name="layout" value="vertical" checked>
                         <label for="layoutVertical">
                             <div class="layout-icon">
-                                <svg width="60" height="40" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2">
+                                <svg aria-hidden="true" width="60" height="40" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2">
                                     <rect x="20" y="5" width="20" height="6" rx="2"/>
                                     <rect x="15" y="14" width="30" height="4" rx="1"/>
                                     <rect x="15" y="21" width="30" height="4" rx="1"/>
@@ -39,7 +42,7 @@
                         <input type="radio" id="layoutHorizontal" name="layout" value="horizontal">
                         <label for="layoutHorizontal">
                             <div class="layout-icon">
-                                <svg width="60" height="40" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2">
+                                <svg aria-hidden="true" width="60" height="40" viewBox="0 0 60 40" fill="none" stroke="currentColor" stroke-width="2">
                                     <rect x="5" y="10" width="12" height="20" rx="2"/>
                                     <rect x="20" y="12" width="35" height="4" rx="1"/>
                                     <rect x="20" y="19" width="30" height="3" rx="1"/>
@@ -52,7 +55,7 @@
                 </div>
             </div>
             <div class="form-grid">
-                <div class="input-group">
+                <div class="input-group full-width">
                     <label for="brand">Brand / Color Theme</label>
                     <select id="brand">
                         <option value="default">Default (Warm Terra)</option>
@@ -75,9 +78,9 @@
                 <div class="input-group">
                     <label for="name">Name</label>
                     <div class="input-wrapper">
-                        <input type="text" id="name" placeholder="Jane Smith">
-                        <button class="clear-btn" data-input="name">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="text" id="name" autocomplete="name" placeholder="Jane Smith">
+                        <button type="button" class="clear-btn" data-input="name" aria-label="Clear name">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
@@ -87,9 +90,9 @@
                 <div class="input-group">
                     <label for="title">Job Title</label>
                     <div class="input-wrapper">
-                        <input type="text" id="title" placeholder="Senior Product Designer">
-                        <button class="clear-btn" data-input="title">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="text" id="title" autocomplete="organization-title" placeholder="Senior Product Designer">
+                        <button type="button" class="clear-btn" data-input="title" aria-label="Clear job title">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
@@ -99,9 +102,9 @@
                 <div class="input-group">
                     <label for="company">Company Name (Optional)</label>
                     <div class="input-wrapper">
-                        <input type="text" id="company" placeholder="Acme Corporation">
-                        <button class="clear-btn" data-input="company">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="text" id="company" autocomplete="organization" placeholder="Acme Corporation">
+                        <button type="button" class="clear-btn" data-input="company" aria-label="Clear company name">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
@@ -111,9 +114,9 @@
                 <div class="input-group">
                     <label for="email">Email Address</label>
                     <div class="input-wrapper">
-                        <input type="email" id="email" placeholder="jane.smith@company.com">
-                        <button class="clear-btn" data-input="email">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="email" id="email" autocomplete="email" placeholder="jane.smith@company.com">
+                        <button type="button" class="clear-btn" data-input="email" aria-label="Clear email address">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
@@ -123,9 +126,9 @@
                 <div class="input-group">
                     <label for="phone">Phone Number</label>
                     <div class="input-wrapper">
-                        <input type="tel" id="phone" placeholder="+1 (555) 123-4567">
-                        <button class="clear-btn" data-input="phone">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="tel" id="phone" autocomplete="tel" placeholder="+1 (555) 123-4567">
+                        <button type="button" class="clear-btn" data-input="phone" aria-label="Clear phone number">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
@@ -133,31 +136,44 @@
                 </div>
 
                 <div class="input-group">
+                    <label for="website">Company Website (Optional)</label>
+                    <div class="input-wrapper">
+                        <input type="url" id="website" autocomplete="url" aria-describedby="websiteHint" placeholder="https://yourcompany.com">
+                        <button type="button" class="clear-btn" data-input="website" aria-label="Clear company website">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 4L4 12M4 4l8 8"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="hint" id="websiteHint">Your logo links here.</p>
+                </div>
+
+                <div class="input-group full-width">
                     <label for="bookMe">Book Me Link (Optional)</label>
                     <div class="input-wrapper">
-                        <input type="url" id="bookMe" placeholder="https://calendly.com/yourname">
-                        <button class="clear-btn" data-input="bookMe">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="url" id="bookMe" autocomplete="off" placeholder="https://calendly.com/yourname">
+                        <button type="button" class="clear-btn" data-input="bookMe" aria-label="Clear booking link">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
                     </div>
                 </div>
 
-                <div class="input-group">
+                <div class="input-group full-width">
                     <label for="logo">Custom Logo</label>
                     <div class="logo-upload-wrapper">
                         <input type="file" id="logo" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;">
-                        <button class="btn-upload" id="uploadBtn">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <button type="button" class="btn-upload" id="uploadBtn">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M14 10v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2M11 5L8 2m0 0L5 5m3-3v9"/>
                             </svg>
                             Upload Logo
                         </button>
                         <div class="logo-preview" id="logoPreview" style="display: none;">
                             <img id="logoImage" alt="Uploaded logo preview">
-                            <button class="btn-remove-logo" id="removeLogo">
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                            <button type="button" class="btn-remove-logo" id="removeLogo" aria-label="Remove logo">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M12 4L4 12M4 4l8 8"/>
                                 </svg>
                             </button>
@@ -165,59 +181,59 @@
                     </div>
                 </div>
 
-                <div class="input-group">
+                <div class="input-group full-width">
                     <label for="address">Office Address (Optional)</label>
                     <div class="input-wrapper">
-                        <input type="text" id="address" placeholder="123 Main St, City, State 12345">
-                        <button class="clear-btn" data-input="address">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <input type="text" id="address" autocomplete="street-address" placeholder="123 Main St, City, State 12345">
+                        <button type="button" class="clear-btn" data-input="address" aria-label="Clear office address">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 4L4 12M4 4l8 8"/>
                             </svg>
                         </button>
                     </div>
                 </div>
 
-                <div class="input-group">
+                <div class="input-group full-width">
                     <label for="disclaimer">Legal Disclaimer (Optional)</label>
-                    <textarea id="disclaimer" placeholder="Enter legal disclaimer text (for regulated industries)" rows="3" style="width: 100%; padding: 0.875rem 1rem; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; font-family: 'DM Sans', sans-serif; background: var(--bg-primary); color: var(--text-primary); resize: vertical; transition: all 0.2s ease;"></textarea>
+                    <textarea id="disclaimer" placeholder="Enter legal disclaimer text (for regulated industries)" rows="3"></textarea>
                 </div>
 
-                <div class="input-group">
+                <div class="input-group full-width">
                     <label for="fontSize">Font Size</label>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <input type="range" id="fontSize" min="10" max="18" value="14" step="1" style="flex: 1;">
-                        <span id="fontSizeValue" style="color: var(--text-muted); font-size: 0.9rem; min-width: 3rem;">14px</span>
+                    <div class="range-row">
+                        <input type="range" id="fontSize" min="10" max="18" value="14" step="1">
+                        <span id="fontSizeValue">14px</span>
                     </div>
                 </div>
 
-                <div class="input-group">
-                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-transform: none;">
-                        <input type="checkbox" id="showIcons" checked style="width: auto; cursor: pointer;">
+                <div class="input-group full-width">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="showIcons" checked>
                         <span>Show icons for phone/email</span>
                     </label>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div class="preview-section">
+        <section class="preview-section" aria-labelledby="previewHeading">
             <div class="preview-header">
-                <h2>Preview</h2>
-                <div style="display: flex; gap: 1rem; align-items: center;">
-                    <div class="preview-tabs">
-                        <button class="preview-tab active" data-preview="standard">Standard</button>
-                        <button class="preview-tab" data-preview="gmail">Gmail</button>
-                        <button class="preview-tab" data-preview="outlook">Outlook</button>
-                        <button class="preview-tab" data-preview="plaintext">Plain Text</button>
+                <h2 id="previewHeading">Preview</h2>
+                <div class="preview-controls">
+                    <div class="preview-tabs" role="group" aria-label="Email client">
+                        <button type="button" class="preview-tab active" aria-pressed="true" data-preview="standard">Standard</button>
+                        <button type="button" class="preview-tab" aria-pressed="false" data-preview="gmail">Gmail</button>
+                        <button type="button" class="preview-tab" aria-pressed="false" data-preview="outlook">Outlook</button>
+                        <button type="button" class="preview-tab" aria-pressed="false" data-preview="plaintext">Plain Text</button>
                     </div>
-                    <div class="preview-tabs">
-                        <button class="preview-tab" data-device="desktop" title="Desktop View">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                    <div class="preview-tabs" role="group" aria-label="Preview size">
+                        <button type="button" class="preview-tab active" aria-pressed="true" data-device="desktop" title="Desktop view" aria-label="Desktop view">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="1" y="2" width="14" height="10" rx="1"/>
                                 <path d="M5 15h6M8 12v3"/>
                             </svg>
                         </button>
-                        <button class="preview-tab active" data-device="mobile" title="Mobile View">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                        <button type="button" class="preview-tab" aria-pressed="false" data-device="mobile" title="Mobile view" aria-label="Mobile view">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="4" y="1" width="8" height="14" rx="1"/>
                                 <path d="M8 12h.01"/>
                             </svg>
@@ -231,36 +247,40 @@
                 </div>
             </div>
             <div class="button-group">
-                <button class="btn-primary" id="copyBtn">Copy Signature</button>
-                <button class="btn-secondary" id="exportBtn">Export HTML</button>
-                <button class="btn-secondary" id="howToBtn">How to Import?</button>
+                <button type="button" class="btn-primary" id="copyBtn">Copy Signature</button>
+                <button type="button" class="btn-secondary" id="exportBtn">Export HTML</button>
+                <button type="button" class="btn-secondary" id="howToBtn">How to Import?</button>
             </div>
             <div class="button-group button-group-secondary">
-                <button class="btn-secondary" id="sendTestBtn">Send Test Email</button>
-                <button class="btn-secondary" id="saveBtn">Save Signature</button>
-                <button class="btn-secondary" id="loadBtn">Load Saved</button>
-                <button class="btn-secondary" id="clearBtn">Clear Saved</button>
+                <button type="button" class="btn-secondary" id="sendTestBtn">Send Test Email</button>
+                <button type="button" class="btn-secondary" id="saveBtn">Save Signature</button>
+                <button type="button" class="btn-secondary" id="loadBtn">Load Saved</button>
+                <button type="button" class="btn-secondary" id="clearBtn">Clear Saved</button>
             </div>
-            <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">
-                <p>Keyboard shortcuts: <strong>Ctrl/Cmd+S</strong> to save, <strong>Ctrl/Cmd+C</strong> to copy, <strong>Ctrl/Cmd+Z</strong> to undo, <strong>Ctrl/Cmd+Shift+Z</strong> to redo</p>
-            </div>
-        </div>
+            <p class="shortcuts">
+                <span><kbd>Ctrl/⌘ S</kbd> Save</span>
+                <span><kbd>Ctrl/⌘ C</kbd> Copy</span>
+                <span><kbd>Ctrl/⌘ Z</kbd> Undo</span>
+                <span><kbd>Ctrl/⌘ ⇧ Z</kbd> Redo</span>
+            </p>
+        </section>
+        </main>
     </div>
 
-    <button class="theme-toggle" id="themeToggle">
-        <svg class="sun-icon" fill="none" viewBox="0 0 24 24">
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark theme">
+        <svg aria-hidden="true" class="sun-icon" fill="none" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
-            <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1v6m0 6v6m11-11h-6m-6 0H1m17.66 5.66l-4.24-4.24m-6 6l-4.24-4.24m0 12.48l4.24-4.24m6 6l4.24-4.24"/>
+            <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
         </svg>
-        <svg class="moon-icon" style="display:none;" fill="none" viewBox="0 0 24 24">
+        <svg aria-hidden="true" class="moon-icon" style="display:none;" fill="none" viewBox="0 0 24 24">
             <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
     </button>
 
-    <div class="modal" id="howToModal">
+    <dialog class="modal" id="howToModal" aria-labelledby="howToHeading">
         <div class="modal-content">
-            <button class="modal-close" id="modalClose">&times;</button>
-            <h2>How to Import Your Signature</h2>
+            <button type="button" class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+            <h2 id="howToHeading">How to Import Your Signature</h2>
             
             <p>You can use either the <strong>Copy Signature</strong> button to copy to your clipboard, or the <strong>Export HTML</strong> button to download an HTML file. Both methods will work in all modern email clients.</p>
             
@@ -302,9 +322,9 @@
                 <li>Go back to save automatically</li>
             </ol>
         </div>
-    </div>
+    </dialog>
 
-    <div class="toast" id="toast">Signature copied to clipboard!</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script src="app.js"></script>
 </body>
