@@ -50,7 +50,7 @@ The Email Signature Generator is a web-based application that helps you create b
 ### Getting Started
 
 1. Open `index.html` in your web browser or visit the [live demo](https://mlaplante.github.io/EmailSignature/)
-2. **Select your brand colors**: Choose a color scheme from the brand selector dropdown that matches your company's brand identity
+2. **Select your brand colors**: Choose a color scheme by clicking one of the color swatches that matches your company's brand identity
 3. **Choose your signature layout**: Select between vertical or horizontal layout to suit your preferences
 4. Fill in your information in the form fields:
    - **Brand / Color Theme**: Select from 10 curated color schemes (Default Warm Terra, Professional Blue, Corporate Navy, Creative Purple, Eco Green, Energetic Orange, Modern Teal, Elegant Burgundy, Tech Cyan, Minimalist Gray)
@@ -59,7 +59,8 @@ The Email Signature Generator is a web-based application that helps you create b
    - **Company Name (Optional)**: Optional company name to display in your signature
    - **Email Address**: Your email address for contact (validated in real-time)
    - **Phone Number**: Your contact number (auto-formatted as you type)
-   - **Book Me Link (Optional)**: Optional link to your booking/scheduling page (e.g., Calendly, validated in real-time)
+   - **Company Website (Optional)**: Your logo links here when set (validated in real-time)
+   - **Booking Link (Optional)**: Optional link to your booking/scheduling page (e.g., Calendly, validated in real-time)
    - **Custom Logo**: Upload your own logo image (or use the default branded icon)
    - **Office Address (Optional)**: Your office address or location
    - **Legal Disclaimer (Optional)**: Legal disclaimer text for regulated industries
@@ -79,10 +80,10 @@ The Email Signature Generator is a web-based application that helps you create b
     - **Ctrl/Cmd+C**: Copy your signature to clipboard
     - **Ctrl/Cmd+Z**: Undo changes
     - **Ctrl/Cmd+Shift+Z**: Redo changes
-11. Click "Copy Signature" to copy the formatted signature to your clipboard in your selected layout
-12. Click "Send Test Email" to copy your signature and open a draft to yourself, then paste it in and send
+11. Click "Copy signature" to copy the formatted signature to your clipboard in your selected layout
+12. Click "Send test email" to copy your signature and open a draft to yourself, then paste it in and send
 13. Click "Export HTML" to download your signature as an HTML file
-14. Click "How to Import?" to see instructions for your email client
+14. Click "How to import" to see instructions for your email client
 15. When you return to the page, your saved signature data will be automatically loaded
 
 ### Keyboard Shortcuts
@@ -100,9 +101,9 @@ The application includes real-time field validation to ensure your signature dat
 
 - **Email Address**: Validates email format (e.g., user@domain.com)
 - **Phone Number**: Validates phone format and auto-formats as you type (e.g., (555) 123-4567)
-- **Book Me Link**: Validates URL format (must start with http:// or https://)
+- **Booking Link**: Validates URL format (must start with http:// or https://)
 
-Invalid inputs will be highlighted with a red border and a toast notification will appear with the error message.
+Invalid inputs are highlighted with a red border and an error message below the field.
 
 ### Save/Load Features
 
@@ -110,9 +111,9 @@ The application includes automatic and manual save/load functionality:
 
 - **Auto-save**: Your signature data is automatically saved to browser local storage as you type
 - **Auto-load**: When you return to the page, your saved signature data is automatically loaded
-- **Manual Save**: Click "Save Signature" to manually save your current signature data
-- **Load Saved**: Click "Load Saved" to manually load your previously saved signature data
-- **Clear Saved**: Click "Clear Saved" to remove all saved signature data from local storage
+- **Manual Save**: Click "Save now" to manually save your current signature data
+- **Load Saved**: Click "Load saved" to manually load your previously saved signature data
+- **Clear All**: Click "Clear all" to empty the form and remove the saved signature from local storage
 
 All saved data is stored locally in your browser and is never sent to any server, ensuring your privacy.
 
@@ -125,7 +126,7 @@ The application includes detailed step-by-step instructions for importing your s
 - **macOS Mail**: Desktop email client for Mac users
 - **iOS Mail**: Mobile email client for iPhone and iPad
 
-Simply click the "How to Import?" button to access platform-specific instructions. The copied signature works in all email clients, and the preview tabs help you understand how it will appear in different environments.
+Simply click the "How to import" button to access platform-specific instructions. The copied signature works in all email clients, and the preview tabs help you understand how it will appear in different environments.
 
 ## Technical Details
 
@@ -134,7 +135,7 @@ Simply click the "How to Import?" button to access platform-specific instruction
 - **HTML5**: Semantic markup
 - **CSS3**: Modern styling with CSS variables for theming
 - **Vanilla JavaScript**: No frameworks or libraries required
-- **Self-hosted fonts**: Crimson Pro and DM Sans (SIL Open Font License, see `fonts/`)
+- **Self-hosted fonts**: DM Sans (SIL Open Font License, see `fonts/`)
 
 ### Project Structure
 

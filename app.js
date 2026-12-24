@@ -70,7 +70,6 @@ const brandPresets = {
 };
 
 const inputs = {
-    brand: document.getElementById('brand'),
     name: document.getElementById('name'),
     title: document.getElementById('title'),
     company: document.getElementById('company'),
@@ -82,9 +81,10 @@ const inputs = {
     disclaimer: document.getElementById('disclaimer')
 };
 
-const brandColorDot = document.getElementById('brandColorDot');
+const brandSwatches = document.getElementById('brandSwatches');
 const brandColorName = document.getElementById('brandColorName');
-let currentBrand = brandPresets['default'];
+let currentBrandKey = 'default';
+let currentBrand = brandPresets[currentBrandKey];
 
 const logoInput = document.getElementById('logo');
 const uploadBtn = document.getElementById('uploadBtn');
@@ -110,6 +110,9 @@ const modal = document.getElementById('howToModal');
 const modalClose = document.getElementById('modalClose');
 const toast = document.getElementById('toast');
 const themeToggle = document.getElementById('themeToggle');
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+const mailFrom = document.getElementById('mailFrom');
 const clearBtns = document.querySelectorAll('.clear-btn');
 const previewTabs = document.querySelectorAll('.preview-tab');
 let currentPreviewMode = 'standard';
@@ -235,13 +238,13 @@ Object.entries(validators).forEach(([key, validate]) => {
     input.addEventListener('blur', () => {
         const result = validate(input.value.trim());
         input.classList.toggle('input-error', !result.valid);
-        input.classList.toggle('input-success', Boolean(result.valid && input.value));
         input.setAttribute('aria-invalid', String(!result.valid));
-        if (!result.valid) showToast(result.message);
+        document.getElementById(`${key}Error`).textContent = result.message;
     });
     input.addEventListener('focus', () => {
-        input.classList.remove('input-error', 'input-success');
+        input.classList.remove('input-error');
         input.removeAttribute('aria-invalid');
+        document.getElementById(`${key}Error`).textContent = '';
     });
 });
 
@@ -263,6 +266,12 @@ function saveToHistory() {
     } else {
         historyIndex++;
     }
+    syncHistoryButtons();
+}
+
+function syncHistoryButtons() {
+    undoBtn.disabled = historyIndex <= 0 && !historyTimeout;
+    redoBtn.disabled = historyIndex >= history.length - 1;
 }
 
 function undo() {
@@ -271,6 +280,7 @@ function undo() {
         historyIndex--;
         const state = JSON.parse(history[historyIndex]);
         restoreState(state);
+        syncHistoryButtons();
         showToast('Undo');
     }
 }
@@ -281,6 +291,7 @@ function redo() {
         historyIndex++;
         const state = JSON.parse(history[historyIndex]);
         restoreState(state);
+        syncHistoryButtons();
         showToast('Redo');
     }
 }
@@ -385,23 +396,28 @@ themeToggle.addEventListener('click', () => {
     }
 });
 
-// Brand selector functionality
-inputs.brand.addEventListener('change', (e) => {
-    const brandKey = e.target.value;
-    // Validate brand key exists
-    if (!brandPresets[brandKey]) {
-        console.warn(`Invalid brand key: ${brandKey}`);
-        return;
-    }
-    
-    currentBrand = brandPresets[brandKey];
-    
-    // Update brand preview with sanitized color
-    const safeColor = sanitizeCSSColor(currentBrand.accentColor);
-    brandColorDot.style.backgroundColor = safeColor;
-    brandColorName.textContent = `${currentBrand.name} (${currentBrand.accentColor})`;
-    
-    updatePreview();
+// Brand color swatches
+Object.entries(brandPresets).forEach(([key, preset]) => {
+    const swatch = document.createElement('label');
+    swatch.className = 'swatch';
+    swatch.title = preset.name;
+
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'brand';
+    radio.value = key;
+    radio.setAttribute('aria-label', preset.name);
+    radio.addEventListener('change', () => {
+        setBrand(key);
+        saveToHistory();
+        autoSave();
+    });
+
+    const dot = document.createElement('span');
+    dot.style.setProperty('--swatch', sanitizeCSSColor(preset.accentColor));
+
+    swatch.append(radio, dot);
+    brandSwatches.append(swatch);
 });
 
 // Preview tab switching
@@ -477,6 +493,7 @@ let historyTimeout;
 function scheduleHistory() {
     clearTimeout(historyTimeout);
     historyTimeout = setTimeout(flushHistory, 1000);
+    syncHistoryButtons();
 }
 
 // Record a change that is still waiting on the debounce, so undo/redo act on it
@@ -1097,6 +1114,7 @@ function generateOutlookSignatureHorizontal({ escapedName, escapedTitle, escaped
 function updatePreview() {
     const data = getInputData();
     preview.innerHTML = generateSignatureHTML(data);
+    mailFrom.textContent = [data.name, data.email && `<${data.email}>`].filter(Boolean).join(' ') || 'You';
 }
 
 // Fallback for browsers without ClipboardItem: copy a rendered, off-screen signature
@@ -1193,6 +1211,9 @@ function showToast(message) {
 }
 
 copyBtn.addEventListener('click', copySignature);
+document.getElementById('mobileCopyBtn').addEventListener('click', copySignature);
+undoBtn.addEventListener('click', undo);
+redoBtn.addEventListener('click', redo);
 const exportBtn = document.getElementById('exportBtn');
 exportBtn.addEventListener('click', exportSignatureHTML);
 howToBtn.addEventListener('click', () => modal.showModal());
@@ -1245,7 +1266,7 @@ const clearBtn = document.getElementById('clearBtn');
 
 function getCurrentSignatureData() {
     return {
-        brand: inputs.brand.value,
+        brand: currentBrandKey,
         name: inputs.name.value,
         title: inputs.title.value,
         company: inputs.company.value,
@@ -1263,7 +1284,7 @@ function getCurrentSignatureData() {
 }
 
 function isFormEmpty() {
-    const isDefaultBrand = inputs.brand.value === 'default';
+    const isDefaultBrand = currentBrandKey === 'default';
     return isDefaultBrand &&
            !inputs.name.value && 
            !inputs.title.value && 
@@ -1280,14 +1301,13 @@ function isFormEmpty() {
 }
 
 function setBrand(brandKey) {
-    if (!brandPresets[brandKey]) {
+    if (!Object.hasOwn(brandPresets, brandKey)) {
         brandKey = 'default';
     }
-    inputs.brand.value = brandKey;
+    currentBrandKey = brandKey;
     currentBrand = brandPresets[brandKey];
-    const safeColor = sanitizeCSSColor(currentBrand.accentColor);
-    brandColorDot.style.backgroundColor = safeColor;
-    brandColorName.textContent = `${currentBrand.name} (${currentBrand.accentColor})`;
+    brandSwatches.querySelector(`input[value="${brandKey}"]`).checked = true;
+    brandColorName.textContent = currentBrand.name;
     updatePreview();
 }
 
@@ -1408,10 +1428,11 @@ function clearSignatureData() {
         
         // Clear all text fields
         Object.values(inputs).forEach(input => {
-            if (input !== inputs.brand) input.value = '';
-            input.classList.remove('input-error', 'input-success');
+            input.value = '';
+            input.classList.remove('input-error');
             input.removeAttribute('aria-invalid');
         });
+        document.querySelectorAll('.error').forEach(el => { el.textContent = ''; });
         syncClearButtons();
 
         // Reset font size and icons
@@ -1471,8 +1492,7 @@ layoutRadios.forEach(radio => {
 });
 
 // Initialize
-brandColorDot.style.backgroundColor = sanitizeCSSColor(currentBrand.accentColor);
-updatePreview();
+setBrand(currentBrandKey);
 
 // Auto-load saved data on page load only if form is empty
 if (isFormEmpty()) {
