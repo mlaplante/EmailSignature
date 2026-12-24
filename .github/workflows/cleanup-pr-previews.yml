@@ -12,18 +12,28 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
+
+# Both preview workflows push to main, so never run them at the same time.
+concurrency:
+  group: pr-preview-main
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
 
       - name: Cleanup stale preview folders
+        # "bash" enables pipefail: if listing PRs fails we must stop, not treat
+        # every preview as stale and delete it.
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -48,7 +58,7 @@ jobs:
           echo "📁 Found preview folders: ${preview_folders[*]}"
           
           # Get list of open PR numbers
-          open_prs=$(gh pr list --state open --json number --jq '.[].number' | tr '\n' ' ')
+          open_prs=$(gh pr list --state open --limit 1000 --json number --jq '.[].number' | tr '\n' ' ')
           echo "🔓 Open PRs: $open_prs"
           
           # Track if we made any changes

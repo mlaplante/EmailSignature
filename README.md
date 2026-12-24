@@ -42,7 +42,7 @@ The Email Signature Generator is a web-based application that helps you create b
   - macOS Mail
   - iOS Mail
 - **Responsive Design**: Works seamlessly on desktop and mobile devices
-- **No Dependencies**: Standalone HTML file with no external dependencies required
+- **No Dependencies**: Plain HTML, CSS and JavaScript with no libraries, build step or third-party requests
 - **Privacy-Focused**: All processing happens in your browser - no data is sent to any server
 
 ## Usage
@@ -134,7 +134,21 @@ Simply click the "How to Import?" button to access platform-specific instruction
 - **HTML5**: Semantic markup
 - **CSS3**: Modern styling with CSS variables for theming
 - **Vanilla JavaScript**: No frameworks or libraries required
-- **Google Fonts**: Crimson Pro and DM Sans for typography
+- **Self-hosted fonts**: Crimson Pro and DM Sans (SIL Open Font License, see `fonts/`)
+
+### Project Structure
+
+- `index.html`: page markup and Content Security Policy
+- `styles.css`: styles and theme variables
+- `app.js`: application logic
+- `fonts/`: self-hosted fonts and their licenses
+
+Keep these files together when you copy or host the app; `index.html` does not work on its own.
+
+### Security
+
+- A strict Content Security Policy blocks inline scripts and all third-party requests, so keep JavaScript in `app.js`
+- GitHub Actions are pinned to commit SHAs, and Dependabot proposes updates weekly
 
 ### Browser Compatibility
 
@@ -146,7 +160,7 @@ Works on all modern browsers including:
 
 ### Customization
 
-The signature generator uses CSS variables for easy theming customization. You can modify the color scheme by adjusting the variables in the `:root` and `[data-theme="dark"]` selectors.
+The signature generator uses CSS variables for easy theming customization. You can modify the color scheme by adjusting the variables in the `:root` and `[data-theme="dark"]` selectors in `styles.css`.
 
 #### Brand Color Schemes
 
